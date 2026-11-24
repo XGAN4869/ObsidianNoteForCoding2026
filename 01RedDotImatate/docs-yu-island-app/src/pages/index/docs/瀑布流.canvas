@@ -1,0 +1,376 @@
+{
+  "nodes": [
+    {
+      "id": "a000000000000001",
+      "type": "group",
+      "x": 0,
+      "y": 0,
+      "width": 3360,
+      "height": 980,
+      "label": "① 组件分层与通信（页面 → Pager → 流 → 视图）"
+    },
+    {
+      "id": "a000000000000002",
+      "type": "group",
+      "x": 0,
+      "y": 1140,
+      "width": 2140,
+      "height": 1420,
+      "label": "② 关键链路：请求 / 布局 / Storage 快照"
+    },
+    {
+      "id": "a000000000000003",
+      "type": "group",
+      "x": 2300,
+      "y": 1140,
+      "width": 1780,
+      "height": 900,
+      "label": "③ 跨页共享状态与账号隔离"
+    },
+    {
+      "id": "a000000000000004",
+      "type": "group",
+      "x": 0,
+      "y": 2720,
+      "width": 3300,
+      "height": 980,
+      "label": "④ 重难点与待确认"
+    },
+    {
+      "id": "b000000000000001",
+      "type": "text",
+      "x": 80,
+      "y": 300,
+      "width": 320,
+      "height": 300,
+      "color": "5",
+      "text": "## AppNavbar.vue\n公共业务组件（导航 / 搜索）\n\nOwns:\n- isSearching、statusBarHeight\n\nReceives:\n- props: tabs、searchable\n- v-model: active、keyword\n\nEmits:\n- 点 tab 写回 active，再 emit('change')\n- 搜索提交 emit('search')\n\n不发请求，不关心流状态。"
+    },
+    {
+      "id": "b000000000000002",
+      "type": "text",
+      "x": 640,
+      "y": 300,
+      "width": 340,
+      "height": 300,
+      "color": "5",
+      "text": "## index.vue（页面容器）\n\nOwns:\n- active / keyword / visible\n- accountKey（由登录态派生）\n- 根节点绑 appearance.themeClass\n\nSends:\n- Navbar: v-model active、keyword\n- Pager: v-model active、visible\n- 两条流: active、preview；@open → openNote\n\n不再持有滚动位置、loadMore 或 Pager ref。"
+    },
+    {
+      "id": "b000000000000003",
+      "type": "text",
+      "x": 1220,
+      "y": 300,
+      "width": 340,
+      "height": 300,
+      "color": "5",
+      "text": "## HomeFeedPager.vue\n切页容器（Business Block）\n\nOwns:\n- useSwipePager 的 offset / dragging / settling / preview\n\nReceives:\n- v-model: active（index 由它派生）\n- props: visible\n\nDoes:\n- 横滑结束经 model 回写页面 active\n- slot 把 preview 传给两条流\n- visible=false 时自己 reset()"
+    },
+    {
+      "id": "b000000000000004",
+      "type": "text",
+      "x": 1820,
+      "y": 140,
+      "width": 340,
+      "height": 260,
+      "color": "5",
+      "text": "## HomeDiscoverFeed.vue\n发现流容器（Business Block）\n\nOwns:\n- 自己一份 useHomeFeed：列表 / 游标 / busy / failure\n\nReceives:\n- props: active（页面传入）、preview（Pager slot）\n\nDoes:\n- (active || preview) → ensureLoaded()\n- View 的 more / retry 转调流方法\n- open 上抛页面\n\ncacheKey: <accountKey>:discover"
+    },
+    {
+      "id": "b000000000000005",
+      "type": "text",
+      "x": 1820,
+      "y": 560,
+      "width": 340,
+      "height": 340,
+      "color": "5",
+      "text": "## HomeFollowingFeed.vue\n关注流容器（Business Block）\n\nOwns:\n- 一份 useHomeFeed；followingPending、disposed、mounted\n\nReceives:\n- props: active、preview；user.isLoggedIn\n\nDoes:\n- 未登录不加载，readable=false 显示登录占位\n- more / retry / refresh 转调流方法\n- 关注推荐作者 → followUser() → refresh()\n- discover / open 上抛页面\n\ncacheKey: <accountKey>:following"
+    },
+    {
+      "id": "b000000000000006",
+      "type": "text",
+      "x": 2380,
+      "y": 280,
+      "width": 340,
+      "height": 440,
+      "color": "5",
+      "text": "## HomeFeedView.vue\n列表视口（Business Block）\n\nOwns:\n- scrollTop、viewportHeight、contentInset\n- pullRefreshing、renderRevision、measuringItems\n\nReceives:\n- props: state、interactive、readable\n- props: refresh()（必填回调）\n\nDoes:\n- @scrolltolower → emit('more')\n- @refresherrefresh → await props.refresh() 后复位\n- syncViewport() 用 createSelectorQuery 量真实高度\n- defineExpose({ measure }) 供 useHomeFeed 注入\n\nlower-threshold 写死 200。"
+    },
+    {
+      "id": "b000000000000007",
+      "type": "text",
+      "x": 2940,
+      "y": 320,
+      "width": 340,
+      "height": 340,
+      "color": "5",
+      "text": "## 展示组件\n\nHomeNoteCard.vue\n- 只收 note，派生 likeText / heartIcon\n- emit('open')；另声明 like(id)，无接收方\n\nHomeFeedError.vue\n- props: network / message；emit('retry')\n\nHomeFeedPlaceholder.vue\n- props: icon/title/description/actionText\n- emit('action')；默认 slot 补推荐作者"
+    },
+    {
+      "id": "b000000000000008",
+      "type": "text",
+      "x": 80,
+      "y": 1220,
+      "width": 1980,
+      "height": 280,
+      "color": "2",
+      "text": "## 主流程：一条流的首屏 / 触底 / 下拉\n\nTrigger:\n- 流 watch(mounted && (active || preview)) → ensureLoaded()\n- scroll-view 触底 → View emit('more')\n- 原生下拉 → View 调 props.refresh()\n\nSteps:\n1. useHomeFeed.loadPage(phase, restoreCache)\n2. 首载 cache.read()：命中先 applyPage 展示，phase 改 refresh\n3. fetchFeed(type, { cursor, pageSize })\n4. 校验游标推进 → 去重 → measure(notes)\n5. updateNotes 合并 feedChanges → layout.applyPage\n6. replace 时 cache.write 快照\n\nUI: state.columns 回到 View，瀑布流重排。\nEnd: 等下一次 more / refresh / retry。\nApp.vue onShow 不刷新首页。"
+    },
+    {
+      "id": "b000000000000009",
+      "type": "text",
+      "x": 80,
+      "y": 1660,
+      "width": 420,
+      "height": 320,
+      "color": "6",
+      "text": "## useHomeFeed.ts（每条流一份）\n\nOwns:\n- loading / failure / hasMore / nextCursor\n- initialized / busy / disposed / recommendedAuthors\n- layout（useHomeFeedLayout）\n\nEntry:\n- ensureLoaded / loadMore / refresh / retry 全走 loadPage\n\nShared state:\n- watch(feedChanges, sync) → layout.updateNotes + cache.updateNotes\n- 请求途中记 changesAtRequest，迟到响应不覆盖详情改动\n\n注意：accountKey 是 setup 时字符串快照，不是 computed。"
+    },
+    {
+      "id": "b000000000000010",
+      "type": "text",
+      "x": 760,
+      "y": 1660,
+      "width": 420,
+      "height": 320,
+      "color": "3",
+      "text": "## api/modules/feed.ts\n\nfetchFeed(type, { cursor, pageSize })\n- 首页唯一请求出口，页面不直接 uni.request\n- validatePage 校验 list / hasMore / nextCursor\n- normalizeNote 填默认值并校验 ID 精度\n- 发现流带快照版本，reset=true 时按 refresh 替换\n\nfollowUser(userId) 服务关注流推荐作者。\n\n失败抛 ApiError：network / timeout 进入 view.networkError。"
+    },
+    {
+      "id": "b000000000000011",
+      "type": "text",
+      "x": 1440,
+      "y": 1660,
+      "width": 420,
+      "height": 320,
+      "color": "6",
+      "text": "## 布局层\n\nuseHomeFeedLayout.ts\n- 把 measure({cards,gap}) 或估算尺寸翻译成瀑布流列\n- 测量失败降级为 null → 用 cardSize 估算\n\nuseWaterfall.ts\n- 双列分配、append / replace / updateItems\n- columns 是浅引用，不拷贝卡片\n\ncardSize.ts\n- 从 virtual:style-tokens 读尺寸令牌\n- 估算必须与 CSS 实测一致（布局契约）\n\ncommit 后新的 state.columns 回流 View。"
+    },
+    {
+      "id": "b000000000000012",
+      "type": "text",
+      "x": 80,
+      "y": 2140,
+      "width": 460,
+      "height": 340,
+      "color": "6",
+      "text": "## Storage：首屏快照\n\nkey: ys:home-feed-cache:<accountKey>:<discover|following>\n\nread:\n- 只在 ensureLoaded 首次运行\n- savedAt 超 30 分钟或结构不符 → null（key 不删）\n\nwrite:\n- 首载 / 刷新替换成功后写\n- list / nextCursor / hasMore / recommendedAuthors / savedAt\n\nupdateNotes:\n- feedChanges 到达时重写 list，删除项过滤\n\n缓存只加速展示；失败仍走 failure / retry。"
+    },
+    {
+      "id": "b000000000000013",
+      "type": "text",
+      "x": 760,
+      "y": 2140,
+      "width": 1300,
+      "height": 300,
+      "color": "2",
+      "text": "## 分支流程\n\n缓存命中（首载）:\n- cache.read() 非 null → 先展示快照 → phase 改 refresh → 仍请求最新首屏\n\n失败重试:\n- catch → failure={phase,error}；retry → loadPage(原 phase)\n- 游标未推进（hasMore && nextCursor===cursor）→ 抛错，不无限翻页\n\nbusy 跳过:\n- loadPage 入口 busy 直接 return；下拉仍走完「拉出→复位」\n\n切账号:\n- 外层 :key=accountKey 重建；disposed 拦截旧请求；feedChanges 清空"
+    },
+    {
+      "id": "b000000000000014",
+      "type": "text",
+      "x": 2380,
+      "y": 1220,
+      "width": 380,
+      "height": 260,
+      "color": "5",
+      "text": "## pages/note/index.vue\n详情页（Page / Container，写入方）\n\nDoes:\n- 删除、点赞/收藏、评论数变化后调\n  recordFeedChange(accountKey, noteId, change)\n\nchange 形状:\n- deleted?: boolean\n- interaction?: Partial<NoteInteraction>\n- commentCount?: number\n\n不直接改首页列表；跨页只通过 Store。"
+    },
+    {
+      "id": "b000000000000015",
+      "type": "text",
+      "x": 2980,
+      "y": 1220,
+      "width": 380,
+      "height": 300,
+      "color": "6",
+      "text": "## stores/note.ts — feedChanges\n\nOwns:\n- feedChanges: Map<noteId, FeedNoteChange>\n- accountKey（与页面同一公式）\n- watch(accountKey)：切账号清空为 new Map()\n\nWrites:\n- recordFeedChange 合并同一笔记的多次变更\n- 已 deleted 的笔记拒绝后续变更\n\nReaders:\n- 首页 useHomeFeed（sync watch）\n- 消息页 ChatNoteCard\n- myNotesVersion 只服务个人主页"
+    },
+    {
+      "id": "b000000000000016",
+      "type": "text",
+      "x": 3580,
+      "y": 1220,
+      "width": 420,
+      "height": 320,
+      "color": "6",
+      "text": "## useHomeFeed 回写分支（引用）\n\n与 G2 的 useHomeFeed 同一逻辑，这里只画跨页入口。\n\nwatch(feedChanges, { flush: 'sync' }):\n- updateNote(before)：deleted → 剔除\n- interaction → liked / likeCount / collectCount\n- commentCount 确实变化时才覆盖\n\nThen:\n- layout.updateNotes(apply) 重排现有列\n- cache.updateNotes(apply) 重写快照\n\nchangesAtRequest 防止迟到响应覆盖。"
+    },
+    {
+      "id": "b000000000000017",
+      "type": "text",
+      "x": 2720,
+      "y": 1680,
+      "width": 900,
+      "height": 280,
+      "color": "6",
+      "text": "## user / appearance Store\n\nstores/user.ts\n- isLoggedIn、profile 是账号唯一来源\n- 驱动页面 accountKey、缓存键、:key 重建\n\nstores/appearance.ts\n- 主题唯一来源\n- index.vue 根节点绑 themeClass\n- HomeFeedView 用它决定 refresher 图标颜色\n\n切账号顺序：user 变 → accountKey 变 → 重建流与 Pager → noteStore 清空 feedChanges。"
+    },
+    {
+      "id": "b000000000000018",
+      "type": "text",
+      "x": 80,
+      "y": 2820,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 已确认缺口：卡片 like 无接收方\n\nWhy:\n- HomeNoteCard 声明并 emit('like', id)\n- HomeFeedView 只监听 @open，两条流也没接 like\n\nResult:\n- 点爱心不会请求，也不会回流\n- 这是通信缺口，不是数据问题\n\nWhere to change:\n- HomeFeedView.vue 的 <HomeNoteCard> 加 @like\n- 再由流组件决定是否调互动 API"
+    },
+    {
+      "id": "b000000000000019",
+      "type": "text",
+      "x": 1200,
+      "y": 2820,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 待确认：真机手势竞争\n\nEvidence:\n- Pager 在方向判定 pending / horizontal 时 stopPropagation\n- 内层是带原生 refresher 的 scroll-view\n\nUnknown:\n- H5 / App / 小程序上斜向手势归翻页还是下拉刷新\n- 代码无法确认\n\nHow to verify:\n- 三端真机各做斜向横滑 + 斜向下拉"
+    },
+    {
+      "id": "b000000000000020",
+      "type": "text",
+      "x": 2320,
+      "y": 2820,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 待确认：删除后的列重排\n\nEvidence:\n- useWaterfall.updateItems 只按原列删除/重算位置\n- 不会把剩余卡片重新分配到最短列\n- 测量结果只在请求批次提交时更新\n\nUnknown:\n- 互动数字变化后仍用旧卡片高度\n- 是否符合视觉预期需真机验收"
+    },
+    {
+      "id": "b000000000000021",
+      "type": "text",
+      "x": 80,
+      "y": 3300,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 待确认：断网恢复的图片唤醒\n\nEvidence:\n- HomeNoteCard 移除 t-image lazy\n- state.columns 变化 → renderRevision++\n- 卡片 key = `${id}:${renderRevision}`\n- 注释称目的是重建卡片、唤醒断网后的图片请求\n\nUnknown:\n- 是否真的触发图片重载\n- 取决于各端 t-image 实现"
+    },
+    {
+      "id": "b000000000000022",
+      "type": "text",
+      "x": 1200,
+      "y": 3300,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 维护风险：accountKey 公式重复\n\nSame expression in:\n- index.vue:22\n- stores/note.ts:25\n- HomeDiscoverFeed.vue:13\n- HomeFollowingFeed.vue:18\n\nRisk:\n- 四份手写副本，无共享 helper / 测试\n- 改一处要同步四处\n\nAlso:\n- useHomeFeed 的 accountKey 是 setup 快照\n- 切账号依赖 :key 重建 + disposed 拦截"
+    },
+    {
+      "id": "b000000000000023",
+      "type": "text",
+      "x": 2320,
+      "y": 3300,
+      "width": 900,
+      "height": 320,
+      "color": "1",
+      "text": "## 设计取舍：刷新用回调 prop\n\nFact:\n- more / retry 走 emit\n- refresh 是必填函数 prop\n\nWhy:\n- View 必须 await props.refresh() 才能复位原生 refresher\n- 还要与 REQUEST_TIMEOUT 做超时竞争\n\nCost:\n- 同一组件两套动作通道\n- 读代码要同时看 props 与 emits\n- 不是状态归属错误"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e000000000000001",
+      "fromNode": "b000000000000001",
+      "fromSide": "right",
+      "toNode": "b000000000000002",
+      "toSide": "left",
+      "label": "v-model: active / keyword"
+    },
+    {
+      "id": "e000000000000002",
+      "fromNode": "b000000000000002",
+      "fromSide": "right",
+      "toNode": "b000000000000003",
+      "toSide": "left",
+      "label": "v-model: active；props: visible"
+    },
+    {
+      "id": "e000000000000003",
+      "fromNode": "b000000000000003",
+      "fromSide": "right",
+      "toNode": "b000000000000004",
+      "toSide": "left",
+      "label": "slot: preview"
+    },
+    {
+      "id": "e000000000000004",
+      "fromNode": "b000000000000003",
+      "fromSide": "right",
+      "toNode": "b000000000000005",
+      "toSide": "left",
+      "label": "slot: preview"
+    },
+    {
+      "id": "e000000000000005",
+      "fromNode": "b000000000000004",
+      "fromSide": "right",
+      "toNode": "b000000000000006",
+      "toSide": "left",
+      "label": "props: state/interactive/refresh\nemit: more/retry/open"
+    },
+    {
+      "id": "e000000000000006",
+      "fromNode": "b000000000000005",
+      "fromSide": "right",
+      "toNode": "b000000000000006",
+      "toSide": "left",
+      "label": "props: state/interactive/readable/refresh\nemit: more/retry/open/discover"
+    },
+    {
+      "id": "e000000000000007",
+      "fromNode": "b000000000000006",
+      "fromSide": "right",
+      "toNode": "b000000000000007",
+      "toSide": "left",
+      "label": "props: note/network/message\nemit: open/retry"
+    },
+    {
+      "id": "e000000000000008",
+      "fromNode": "b000000000000009",
+      "fromSide": "right",
+      "toNode": "b000000000000010",
+      "toSide": "left",
+      "label": "calls: fetchFeed(type,cursor)"
+    },
+    {
+      "id": "e000000000000009",
+      "fromNode": "b000000000000010",
+      "fromSide": "right",
+      "toNode": "b000000000000011",
+      "toSide": "left",
+      "label": "returns page → applyPage"
+    },
+    {
+      "id": "e000000000000010",
+      "fromNode": "b000000000000009",
+      "fromSide": "bottom",
+      "toNode": "b000000000000012",
+      "toSide": "top",
+      "label": "writes key: cache.write"
+    },
+    {
+      "id": "e000000000000011",
+      "fromNode": "b000000000000014",
+      "fromSide": "right",
+      "toNode": "b000000000000015",
+      "toSide": "left",
+      "label": "calls: recordFeedChange()"
+    },
+    {
+      "id": "e000000000000012",
+      "fromNode": "b000000000000015",
+      "fromSide": "right",
+      "toNode": "b000000000000016",
+      "toSide": "left",
+      "label": "shared state: feedChanges"
+    },
+    {
+      "id": "e000000000000013",
+      "fromNode": "b000000000000017",
+      "fromSide": "top",
+      "toNode": "b000000000000015",
+      "toSide": "bottom",
+      "label": "drives: accountKey"
+    }
+  ]
+}

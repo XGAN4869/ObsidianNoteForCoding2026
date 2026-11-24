@@ -1,0 +1,445 @@
+{
+  "nodes": [
+    {
+      "id": "1000000000000001",
+      "type": "text",
+      "x": 0,
+      "y": 480,
+      "width": 280,
+      "height": 240,
+      "color": "2",
+      "text": "## 用户动作\n\n- 进入笔记详情（路由携带 id）\n- 点赞 / 收藏 / 评论 / 关注 / 分享 / 删除\n- 硬件返回键\n\n→ 全部交给 index.vue 决定是否提交"
+    },
+    {
+      "id": "1000000000000002",
+      "type": "text",
+      "x": 560,
+      "y": 440,
+      "width": 380,
+      "height": 340,
+      "color": "5",
+      "text": "## 笔记详情页 index.vue\n\nLayer:\n- 页面容器 / 唯一 source of truth\n\nOwns:\n- note、noteId、loading、loadError\n- contentExpanded、contentOverflows\n- visibilitySheet、visibilityPending、shareVisible\n- navbarMenuOpen、commentOverlayOpen、pageVisible\n- confirmation、fullscreen\n- likePending、collectPending、followPending、deletePending\n- 派生：visibility（由 note.visibility）、videoSuspended、noteMeta、failureView\n\nReceives:\n- 路由 id；子组件 emit\n\nTriggers:\n- onLoad、onBackPress、各写操作\n\nSends:\n- props 下发；调 API；写 noteStore；navigateBack\n- AppConfirm / AppAsyncState 承载确认弹窗与失败视图"
+    },
+    {
+      "id": "1000000000000003",
+      "type": "text",
+      "x": 1220,
+      "y": 480,
+      "width": 360,
+      "height": 280,
+      "color": "3",
+      "text": "## api/modules/note.ts\n\n- getNoteDetail：归一化 ID、保留 long 精度、validateNoteDetailResponse\n- deleteNote：删除笔记\n- updateNoteVisibility：字符串枚举 → 后端整数码\n\n调用方：index.vue\n返回：归一化详情 / ApiError（由 classifyNoteFailure 分流）"
+    },
+    {
+      "id": "1000000000000004",
+      "type": "text",
+      "x": 560,
+      "y": 0,
+      "width": 380,
+      "height": 260,
+      "color": "6",
+      "text": "## stores/note.ts（useNoteStore）\n\nState（仅内存，不落 Storage）:\n- feedChanges：点赞 / 收藏 / 评论数 / 删除 / 可见范围变更\n- myNotesVersion：我的笔记列表版本号\n\nActions:\n- recordFeedChange(noteId, patch)\n- markMyNotesChanged()\n\n写入者：index.vue\n读取者：首页流、我的主页、私信卡片\n切换账号时清空 feedChanges"
+    },
+    {
+      "id": "1000000000000005",
+      "type": "text",
+      "x": 1660,
+      "y": 0,
+      "width": 480,
+      "height": 260,
+      "color": "5",
+      "text": "## 跨页消费方\n\n- useHomeFeed.ts：watch feedChanges，合并进列表与首页缓存\n- pages/mine/index.vue：watch myNotesVersion，在「笔记」Tab 重拉\n- ChatNoteCard.vue：feedChanges.deleted 的卡片不再展示\n\n笔记详情的局部状态不进 store"
+    },
+    {
+      "id": "1000000000000006",
+      "type": "group",
+      "x": 0,
+      "y": 1060,
+      "width": 3520,
+      "height": 460,
+      "label": "① 业务区块分层（页面 props 下行；emit 名称见各节点）"
+    },
+    {
+      "id": "1000000000000007",
+      "type": "text",
+      "x": 100,
+      "y": 1160,
+      "width": 340,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteNavbar.vue\n\nLayer:\n- 业务区块\n\nOwns:\n- 菜单开合 visible；defineExpose({ close })\n\nReceives:\n- props: author / visibilityLabel / followPending\n\nEmits:\n- back / author / follow / share / visibility / remove / menu-change\n\nFlow back:\n- watch(visible) 上报 menu-change，页面镜像 navbarMenuOpen 用于暂停视频\n- 使用 AppNavbar 的 #center / #right slot"
+    },
+    {
+      "id": "1000000000000008",
+      "type": "text",
+      "x": 600,
+      "y": 1160,
+      "width": 320,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteDetailContent.vue\n\nLayer:\n- 展示组件\n\nReceives:\n- props: note / noteMeta / contentExpanded / contentOverflows\n\nEmits:\n- toggle-content\n\n注意:\n- 渲染 .note-content__body--collapsed 与 .note-content__measure\n- 这两个节点被 index.vue 的 measureContent 查询（隐式 DOM 契约）"
+    },
+    {
+      "id": "1000000000000009",
+      "type": "text",
+      "x": 1080,
+      "y": 1160,
+      "width": 340,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteInteractionToolbar.vue\n\nLayer:\n- 展示组件\n\nReceives:\n- props: note / likePending / collectPending\n\nEmits:\n- comment / like / collect\n\n说明:\n- 计数格式逻辑随组件迁入\n- 不请求、不改数据"
+    },
+    {
+      "id": "100000000000000a",
+      "type": "text",
+      "x": 1580,
+      "y": 1160,
+      "width": 360,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteShareSheet.vue\n\nLayer:\n- 业务区块（边界例外）\n\nOwns:\n- panel / shareInfo / working / sending / copied\n- weixinAvailable / friends / friendsError / friendsLoading\n- hasMoreFriends / selectedIds / sendError / nextFriendsPage / sendAttempts\n\nReceives:\n- props: visible / note / collectPending\n\nEmits:\n- close / collect\n\n说明:\n- 直接调用 fetchNoteShareInfo / fetchSocialList / sendMessage\n- 内部使用剪贴板、下载、保存相册、uni.share\n- 仅 visibility === 0 可分享；好友分页过滤互关 / 拉黑 / 重复\n- 每个收件人保留 clientMsgId，失败留在选中列表可重试"
+    },
+    {
+      "id": "100000000000000b",
+      "type": "text",
+      "x": 2100,
+      "y": 1160,
+      "width": 320,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteVisibilitySheet.vue\n\nLayer:\n- 业务区块\n\nReceives:\n- props: visible / visibility / saving\n\nEmits:\n- select / close\n\n说明:\n- saving 期间选项与关闭按钮都禁用\n- 选项来自本地 sheetText.options 常量"
+    },
+    {
+      "id": "100000000000000c",
+      "type": "text",
+      "x": 2580,
+      "y": 1160,
+      "width": 340,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteDetailVideo.vue\n\nLayer:\n- 业务区块\n\nOwns:\n- failed / attempt / initialTime / autoplay / 非响应式 position\n\nReceives:\n- props: src / cover / suspended\n\nEmits:\n- reload\n\n命令:\n- defineExpose({ pause })\n\n说明:\n- suspended 由页面汇总（页面隐藏、菜单、评论输入/删除确认、可见范围、分享、确认弹窗、删除中）\n- note.type === 2 时渲染；否则用 NoteImageGallery"
+    },
+    {
+      "id": "100000000000000d",
+      "type": "text",
+      "x": 3080,
+      "y": 1160,
+      "width": 320,
+      "height": 280,
+      "color": "5",
+      "text": "## NoteImageGallery.vue\n\nLayer:\n- 业务区块\n\nOwns（经 composable）:\n- 画廊索引、全屏、尺寸、手势状态\n- useNoteImageGallery / useSwipePager / useNoteImageGestures\n\nReceives:\n- props: images\n\nEmits:\n- fullscreen\n\n命令:\n- defineExpose({ exitFullscreen })"
+    },
+    {
+      "id": "100000000000000e",
+      "type": "group",
+      "x": 3680,
+      "y": 1060,
+      "width": 1220,
+      "height": 460,
+      "label": "② 评论子树（分页与 v-model 局部闭环）"
+    },
+    {
+      "id": "100000000000000f",
+      "type": "text",
+      "x": 3760,
+      "y": 1160,
+      "width": 320,
+      "height": 280,
+      "color": "5",
+      "text": "## commentSection.vue\n\nLayer:\n- 业务区块 / 局部容器\n\nOwns:\n- sort / cmData / loading / loaded / loadError\n- hasMoreComments / nextCommentPage / lastLoadedCommentPage\n- nextReplyPageByRoot\n\nReceives:\n- props: articleId\n\nEmits:\n- comment-created / comments-deleted / comment-count-synced / overlay-change\n\n命令:\n- openComposer / loadMore / closeKeyboard / closeDeleteConfirm\n\n说明:\n- 删除后按 lastLoadedCommentPage 逐页校准\n- 刷新失败只 toast，不返回空列表"
+    },
+    {
+      "id": "1000000000000010",
+      "type": "text",
+      "x": 4460,
+      "y": 1160,
+      "width": 340,
+      "height": 280,
+      "color": "5",
+      "text": "## comment.vue\n\nLayer:\n- 业务区块\n\nOwns:\n- deleteTarget / composerOpen / inputText / replyTarget / keyH\n\nReceives / v-model:\n- comments / loading\n\nEmits:\n- update:comments / delete / like / load-more-replies / submit / overlay-change\n\n说明:\n- 点赞失败用 previous 回滚\n- 键盘高度在组件内计算"
+    },
+    {
+      "id": "1000000000000011",
+      "type": "group",
+      "x": 0,
+      "y": 1680,
+      "width": 1300,
+      "height": 460,
+      "label": "③ 跨页共享状态与 Storage（补充说明，不参与主链路）"
+    },
+    {
+      "id": "1000000000000012",
+      "type": "text",
+      "x": 100,
+      "y": 1780,
+      "width": 420,
+      "height": 260,
+      "color": "6",
+      "text": "## useUserStore（accountKey）\n\n- 由 isLoggedIn / profile.id 派生 accountKey\n- index.vue 请求前记录，返回后比对；不一致就丢弃写回\n- 目的：切号后迟到的详情 / 点赞 / 可见范围结果不污染新账号"
+    },
+    {
+      "id": "1000000000000013",
+      "type": "text",
+      "x": 820,
+      "y": 1780,
+      "width": 360,
+      "height": 260,
+      "color": "6",
+      "text": "## uni Storage（间接）\n\n笔记模块没有直接读写 Storage。\n\n- ys:token / ys:refresh-token：request.ts 读写，刷新 token 用\n- ys:user：登录 / 用户 store 维护\n- ys:home-feed-cache[:cacheKey]：首页首屏缓存与失败补偿，由 pages/index/feed/utils/cache.ts 读写\n\nfeedChanges / myNotesVersion 只在内存，不落盘"
+    },
+    {
+      "id": "1000000000000014",
+      "type": "group",
+      "x": 1480,
+      "y": 1680,
+      "width": 1800,
+      "height": 460,
+      "label": "④ API / 工具层（调用方写在节点内）"
+    },
+    {
+      "id": "1000000000000015",
+      "type": "text",
+      "x": 1560,
+      "y": 1780,
+      "width": 380,
+      "height": 260,
+      "color": "3",
+      "text": "## interaction / follow / message\n\n- interaction.ts：likeNote / unlikeNote / collectNote / uncollectNote（幂等，showError: false）、fetchNoteShareInfo\n- follow.ts：followUser / unfollowUser、fetchSocialList\n- message.ts：sendMessage、createClientMsgId\n\n调用方:\n- index.vue：点赞 / 收藏 / 关注\n- NoteShareSheet.vue：分享信息 / 好友列表 / 私信发送"
+    },
+    {
+      "id": "1000000000000016",
+      "type": "text",
+      "x": 2160,
+      "y": 1780,
+      "width": 340,
+      "height": 260,
+      "color": "3",
+      "text": "## api/modules/comment.ts\n\n- 评论列表、回复列表\n- 创建、删除\n- 点赞、取消点赞\n\n调用方：commentSection.vue 内部编排"
+    },
+    {
+      "id": "1000000000000017",
+      "type": "text",
+      "x": 2720,
+      "y": 1780,
+      "width": 340,
+      "height": 260,
+      "color": "3",
+      "text": "## 纯工具\n\n- note-failure.ts：classifyNoteFailure → NoteFailure\n  值域：network / auth / deleted / forbidden / unavailable / invalid / error\n- noteMediaUrl.ts：后端相对地址 → 绝对地址\n  调用方：NoteDetailVideo / NoteImageGallery\n\n失败分类只做错误码映射，不做 Schema 校验"
+    },
+    {
+      "id": "1000000000000018",
+      "type": "group",
+      "x": 0,
+      "y": 2340,
+      "width": 3440,
+      "height": 560,
+      "label": "⑤ 流程说明 / 重难点 / 待确认"
+    },
+    {
+      "id": "1000000000000019",
+      "type": "text",
+      "x": 100,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "2",
+      "text": "## Flow：详情加载与分支\n\nTrigger:\n- onLoad 读取并校验路由 id\n\nMain Flow:\n- getNoteDetail → 写入 note → props 下发给正文 / 互动栏 / 视频 / 弹层\n- 成功即渲染页面\n\nBranch 失败:\n- 已有详情且错误为 error / network：保留旧详情 + toast\n- 其他错误：清空详情，进入 failureView 失败视图（重试 / 登录 / 首页）\n- deleted：写 feedChanges.deleted 并 markMyNotesChanged\n\nBranch 删除成功:\n- 暂停视频 → 写 store → 清空详情 → 已删除错误态 → navigateBack\n\nEnd:\n- 成功停在页面；失败停在失败视图等下次触发"
+    },
+    {
+      "id": "100000000000001a",
+      "type": "text",
+      "x": 660,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "1",
+      "text": "## 重难点：正文测量跨组件 DOM 契约\n\nWhy:\n- index.vue measureContent 查询 .note-content__body--collapsed / .note-content__measure\n- 这两个节点实际由 NoteDetailContent 渲染\n\nRisk:\n- 子组件改类名或结构，contentOverflows 静默变 false，「展开全文」消失\n\n建议方向（仅分析）:\n- 子组件自己测量并 emit content-overflow-change\n- 页面只保留 contentExpanded"
+    },
+    {
+      "id": "100000000000001b",
+      "type": "text",
+      "x": 1220,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "1",
+      "text": "## 重难点：NoteShareSheet 承担接口与平台副作用\n\nEvidence:\n- 直接 import fetchSocialList / fetchNoteShareInfo / sendMessage\n- 内部调剪贴板、下载、保存相册、uni.share\n\nWhy it is hard:\n- 按 common 业务组件边界，请求与跨域编排不应藏在区块内\n- 可接受理由：完整自包含流程，且只在详情页使用\n\nRisk:\n- 若后续被其他入口复用，需把好友加载 / 私信发送上提为 composable"
+    },
+    {
+      "id": "100000000000001c",
+      "type": "text",
+      "x": 1780,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "1",
+      "text": "## 重难点：返回键绕过弹层保存 / 发送锁\n\nEvidence:\n- onBackPress 直接关闭分享弹层与可见范围弹层\n- 弹层自身只在遮罩点击和关闭按钮上做 sending / saving 保护\n\nRisk:\n- 硬件返回键可在发送 / 保存过程中关闭面板，但请求继续\n\n待确认:\n- 是否为预期；若不是，返回键应调用同一受保护关闭方法"
+    },
+    {
+      "id": "100000000000001d",
+      "type": "text",
+      "x": 2340,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "1",
+      "text": "## 待确认：关注态未跨页同步\n\n现象:\n- 关注 / 取关只修改 note.author.followed，不写 store\n\nQuestion:\n- 从详情页返回用户主页 / 信息流后，关注按钮是否需要同步？"
+    },
+    {
+      "id": "100000000000001e",
+      "type": "text",
+      "x": 2900,
+      "y": 2440,
+      "width": 460,
+      "height": 360,
+      "color": "1",
+      "text": "## 待确认：失败分类值域收缩\n\n现象:\n- HEAD 还有 offline / auditing / private / blocked\n- 当前只剩 network / auth / deleted / forbidden / unavailable / invalid / error\n\nQuestion:\n- 后端是否仍返回旧业务码？若仍返回会落到 error 通用文案"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e000000000000001",
+      "fromNode": "1000000000000001",
+      "toNode": "1000000000000002",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "then: onLoad 校验路由 id"
+    },
+    {
+      "id": "e000000000000002",
+      "fromNode": "1000000000000002",
+      "toNode": "1000000000000003",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "calls: 详情 / 删除 / 可见范围"
+    },
+    {
+      "id": "e000000000000003",
+      "fromNode": "1000000000000002",
+      "toNode": "1000000000000004",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "writes store: recordFeedChange / markMyNotesChanged"
+    },
+    {
+      "id": "e000000000000004",
+      "fromNode": "1000000000000004",
+      "toNode": "1000000000000005",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "shared state: feedChanges / myNotesVersion"
+    },
+    {
+      "id": "e000000000000005",
+      "fromNode": "1000000000000002",
+      "toNode": "1000000000000007",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: author / visibilityLabel"
+    },
+    {
+      "id": "e000000000000006",
+      "fromNode": "1000000000000002",
+      "toNode": "1000000000000008",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: note / noteMeta"
+    },
+    {
+      "id": "e000000000000007",
+      "fromNode": "1000000000000002",
+      "toNode": "1000000000000009",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: note / pending 标记"
+    },
+    {
+      "id": "e000000000000008",
+      "fromNode": "1000000000000002",
+      "toNode": "100000000000000a",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "controls: visible；props: note"
+    },
+    {
+      "id": "e000000000000009",
+      "fromNode": "1000000000000002",
+      "toNode": "100000000000000b",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "controls: visible；props: visibility"
+    },
+    {
+      "id": "e00000000000000a",
+      "fromNode": "1000000000000002",
+      "toNode": "100000000000000c",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: src / cover / suspended"
+    },
+    {
+      "id": "e00000000000000b",
+      "fromNode": "1000000000000002",
+      "toNode": "100000000000000d",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: images"
+    },
+    {
+      "id": "e00000000000000c",
+      "fromNode": "1000000000000002",
+      "toNode": "100000000000000f",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "props: articleId"
+    },
+    {
+      "id": "e00000000000000d",
+      "fromNode": "100000000000000f",
+      "toNode": "1000000000000010",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "props: comments / loading；v-model:comments"
+    },
+    {
+      "id": "e00000000000000e",
+      "fromNode": "1000000000000010",
+      "toNode": "100000000000000f",
+      "fromSide": "top",
+      "toSide": "top",
+      "label": "emit: update:comments / delete / like / submit"
+    },
+    {
+      "id": "e00000000000000f",
+      "fromNode": "100000000000000f",
+      "toNode": "1000000000000016",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "calls: 评论列表 / 回复 / 创建 / 删除 / 点赞"
+    },
+    {
+      "id": "e000000000000010",
+      "fromNode": "100000000000000a",
+      "toNode": "1000000000000015",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "calls: 分享信息 / 好友列表 / 私信"
+    },
+    {
+      "id": "e000000000000011",
+      "fromNode": "100000000000000c",
+      "toNode": "1000000000000017",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "calls: noteMediaUrl(src)"
+    },
+    {
+      "id": "e000000000000012",
+      "fromNode": "100000000000000d",
+      "toNode": "1000000000000017",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "calls: noteMediaUrl(images)"
+    }
+  ]
+}
