@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="1000" height="720" fill="#0d1117"/>
+  <text x="24" y="40" fill="#e6edf3" font-size="22" font-weight="700">currentAttempt（快照） vs attempt.value（活引用）</text>
+  <text x="24" y="66" fill="#9aa0a6" font-size="13">事件函数在 computed 求值瞬间，把 attempt.value 复制成常量快照 currentAttempt；attempt.value 是活的，重试时 +1 会变。</text>
+
+  <!-- 时间刻度竖虚线 -->
+  <g stroke="#30363d" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="240" y1="100" x2="240" y2="470"/>
+    <line x1="480" y1="100" x2="480" y2="470"/>
+    <line x1="700" y1="100" x2="700" y2="470"/>
+    <line x1="870" y1="100" x2="870" y2="470"/>
+  </g>
+  <g fill="#9aa0a6" font-size="12" text-anchor="middle">
+    <text x="240" y="92">t0 挂载</text>
+    <text x="480" y="92">t1 点重试 attempt+1</text>
+    <text x="700" y="92">t2 换 key 重建</text>
+    <text x="870" y="92">t3 迟到回调送达</text>
+  </g>
+
+  <!-- 泳道标签 -->
+  <g fill="#e6edf3" font-size="13" font-weight="600" text-anchor="end">
+    <text x="160" y="176">attempt.value</text>
+    <text x="160" y="306">video 实例</text>
+    <text x="160" y="416">事件函数闭包</text>
+  </g>
+
+  <!-- 泳道1：attempt.value（活引用）-->
+  <g stroke="#f85149" stroke-width="3" fill="none">
+    <line x1="240" y1="190" x2="480" y2="190"/>
+    <line x1="480" y1="190" x2="480" y2="168"/>
+    <line x1="480" y1="168" x2="870" y2="168"/>
+  </g>
+  <text x="360" y="208" fill="#f85149" font-size="14" font-weight="700" text-anchor="middle">1</text>
+  <text x="785" y="156" fill="#f85149" font-size="14" font-weight="700" text-anchor="middle">2</text>
+
+  <!-- 泳道2：video 实例 -->
+  <rect x="240" y="288" width="460" height="26" rx="6" fill="#58a6ff"/>
+  <text x="470" y="306" fill="#0d1117" font-size="13" font-weight="700" text-anchor="middle">video#1 · key=1</text>
+  <rect x="700" y="288" width="170" height="26" rx="6" fill="#3fb950"/>
+  <text x="785" y="306" fill="#0d1117" font-size="13" font-weight="700" text-anchor="middle">video#2 · key=2</text>
+  <text x="700" y="332" fill="#9aa0a6" font-size="11" text-anchor="middle">卸载 v1 / 挂载 v2</text>
+
+  <!-- 泳道3：事件函数闭包 -->
+  <rect x="240" y="398" width="460" height="26" rx="6" fill="#8b949e" opacity="0.55"/>
+  <text x="470" y="416" fill="#e6edf3" font-size="13" font-weight="600" text-anchor="middle">函数A · 锁 currentAttempt=1</text>
+  <rect x="700" y="398" width="170" height="26" rx="6" fill="#3fb950" opacity="0.55"/>
+  <text x="785" y="416" fill="#e6edf3" font-size="13" font-weight="600" text-anchor="middle">函数B · currentAttempt=2</text>
+
+  <!-- 迟到回调虚线 -->
+  <text x="170" y="496" fill="#9aa0a6" font-size="13">t3：video#1 已卸载，但它迟到的 error 回调，调用的还是「函数A」（旧闭包）——</text>
+  <path d="M 620 314 V 528" stroke="#f85149" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+  <path d="M 620 528 H 253" stroke="#f85149" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+  <path d="M 253 528 V 542" stroke="#f85149" stroke-width="2" fill="none"/>
+  <polygon points="253,546 247,536 259,536" fill="#f85149"/>
+
+  <!-- 底部判断流程 -->
+  <g font-size="13" text-anchor="middle">
+    <rect x="170" y="520" width="167" height="68" rx="8" fill="none" stroke="#58a6ff" stroke-width="1.5"/>
+    <text x="253" y="548" fill="#e6edf3">迟到的 error</text>
+    <text x="253" y="570" fill="#9aa0a6" font-size="12">（video#1 发出）</text>
+
+    <line x1="337" y1="554" x2="373" y2="554" stroke="#9aa0a6" stroke-width="2"/>
+    <polygon points="377,554 367,549 367,559" fill="#9aa0a6"/>
+
+    <rect x="377" y="520" width="167" height="68" rx="8" fill="none" stroke="#8b949e" stroke-width="1.5"/>
+    <text x="460" y="548" fill="#e6edf3">调用旧函数 A</text>
+    <text x="460" y="570" fill="#8b949e" font-size="12">currentAttempt = 1</text>
+
+    <line x1="544" y1="554" x2="580" y2="554" stroke="#9aa0a6" stroke-width="2"/>
+    <polygon points="584,554 574,549 574,559" fill="#9aa0a6"/>
+
+    <rect x="584" y="520" width="167" height="68" rx="8" fill="none" stroke="#f85149" stroke-width="1.5"/>
+    <text x="667" y="546" fill="#e6edf3">判断</text>
+    <text x="667" y="568" fill="#f85149" font-weight="700">1 === 2 ?</text>
+    <text x="667" y="584" fill="#9aa0a6" font-size="11">（1=快照，2=活值）</text>
+
+    <line x1="751" y1="554" x2="787" y2="554" stroke="#9aa0a6" stroke-width="2"/>
+    <polygon points="791,554 781,549 781,559" fill="#9aa0a6"/>
+
+    <rect x="791" y="520" width="169" height="68" rx="8" fill="none" stroke="#3fb950" stroke-width="1.5"/>
+    <text x="875" y="548" fill="#3fb950" font-weight="700">false → 拦截 ✓</text>
+    <text x="875" y="570" fill="#9aa0a6" font-size="12">failed 不被污染</text>
+  </g>
+
+  <!-- 底部总结 -->
+  <g fill="#9aa0a6" font-size="13">
+    <text x="24" y="644">① currentAttempt 是「创建这套函数那一刻」拍下的快照，创建后就固定不变。</text>
+    <text x="24" y="668">② attempt.value 是活引用，点重试时 +1 会变；一变，旧函数手里的快照就对不上号了。</text>
+    <text x="24" y="692">③ 旧回调拿旧快照 1，对上新活值 2 → 1 !== 2 → 被识别为「迟到的旧实例」，直接拦下。</text>
+  </g>
+</svg>
