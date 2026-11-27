@@ -1,6 +1,6 @@
 # 笔记详情工程总结
 
-更新于 2026-11-23。键盘布局的真机验证于 2026-11-19 完成，适用于当时的 HBuilderX 安卓基座和 WebView 环境。
+更新于 2026-11-27。键盘布局的真机验证于 2026-11-19 完成，适用于当时的 HBuilderX 安卓基座和 WebView 环境。
 
 ## 页面、面板和键盘
 
@@ -226,6 +226,24 @@ node scripts/check-feed.mjs
 好友选择区使用横向 `scroll-view`。问题表现是好友节点已经排成一行，但手指横向拖动没有位移。原因包括好友内容层没有撑开滚动宽度、TDesign 按钮参与 flex 收缩，以及弹层外层拿走了 `touchmove` 事件。
 
 当前处理方式是让好友层使用 `inline-flex + width: max-content + min-width: max-content`，按钮保持固定 flex 宽度，并在 `scroll-view` 上停止事件向弹层继续冒泡，同时保留滚动容器自己的触摸处理。按钮的 hover 背景和边框保持透明，避免横滑时出现整块按钮底色。
+
+## 未解决的问题
+
+### 评论滚动与视频循环时的位置变化
+
+旧布局把 `<video :key="attempt">` 放在正文、评论共用的 `scroll-view` 中。滚动评论会改变这个滚动容器的 `scrollTop`，因此视频的页面占位也随内容上移。旧的 `ended()` 还会调用 `startPlayback(0)`，使 `attempt + 1`。由于 `attempt` 是视频节点的 key，这一步会销毁旧原生播放器，再创建新播放器。两件事可能在同一时刻发生，但 `scrollTop` 不会直接修改 `attempt`。
+
+```text
+旧布局：scroll-view [video、正文、评论]
+评论滚动 → scrollTop 变化 → video 的页面占位移动
+视频片尾 → ended → attempt + 1 → video 节点重建
+```
+
+用户曾观察到边滚动评论边循环播放时，视频像被顶上去后消失。App-vue 的视频由原生层绘制，uni-app 文档提示避免将它放入 `scroll-view`。目前只能确认旧布局同时存在滚动和节点重建两个条件，**尚未单独验证哪一个条件导致了那次消失**。因此不能写成“`scroll-view` 导致 `attempt` 增加”或“只要 `attempt` 增加就必然错位”。[uni-app scroll-view 文档](https://uniapp.dcloud.net.cn/component/scroll-view.html)
+
+当前布局把 `NoteDetailVideo` 放在 `scroll-view` 外，只有正文和评论在其下方滚动。正常片尾改为对同一个播放器执行 `seek(0)`、`play()`，不改变 `attempt`。`attempt` 仍会在页面进入 `suspended` 或用户点击失败后的重新加载时增加。换言之，当前布局同时移除了“原生视频跟随评论容器滚动”和“每轮循环重建原生视频”两个条件。
+
+后续若要确认旧问题的根因，需要在同一台安卓设备、同一条视频上分别只改变一个条件，记录 `scrollTop`、视频占位与原生播放器的实际位置，并观察片尾前后的节点身份。当前两项改动一起落地，无法凭现有观察给其中一项单独归因。
 
 ## 提交和工程文档留存
 

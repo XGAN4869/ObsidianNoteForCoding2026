@@ -1,5 +1,53 @@
 # LambdaQueryWrapper 与 Stream
 
+> 参考：[MyBatis-Plus 速查表 · Lambda 方式](https://docs.freetools.me/docs/mybatis-plus/cheatsheet/#lambda-%E6%96%B9%E5%BC%8F)
+
+## 速记：Lambda 表达式避免字段名硬编码
+
+核心：**用方法引用（`User::getName`）指定字段，而不是手写字符串 `"name"`**。字段改名时编译就报错，不会运行期才炸。
+
+```java
+// 使用 Lambda 表达式，避免字段名硬编码
+LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+wrapper.eq(User::getName, "张三")
+       .gt(User::getAge, 20)
+       .like(User::getEmail, "example")
+       .orderByDesc(User::getCreateTime);
+```
+
+常用方法（`条件构造器方法(实体::getter, 值)`）：
+
+| 方法 | SQL | 例子 |
+| --- | --- | --- |
+| `eq` | `=` | `.eq(User::getName, "张三")` |
+| `ne` | `<>` | `.ne(User::getStatus, 2)` |
+| `gt` / `ge` | `>` / `>=` | `.gt(User::getAge, 20)` |
+| `lt` / `le` | `<` / `<=` | `.le(User::getAge, 60)` |
+| `like` | `LIKE '%x%'` | `.like(User::getName, "张")` |
+| `in` | `IN (...)` | `.in(User::getId, ids)` |
+| `between` | `BETWEEN a AND b` | `.between(User::getAge, 18, 30)` |
+| `isNull` / `isNotNull` | `IS NULL` / `IS NOT NULL` | `.isNull(User::getDeletedAt)` |
+| `orderByAsc` / `orderByDesc` | `ORDER BY x ASC/DESC` | `.orderByDesc(User::getCreateTime)` |
+
+**条件参数**：第一个参数传 `boolean`，为 `false` 时该条件不拼（适合动态筛选）：
+
+```java
+wrapper.eq(name != null, User::getName, name)
+       .ge(minAge != null, User::getAge, minAge)
+       .le(maxAge != null, User::getAge, maxAge);
+```
+
+**链式查询（IService 上）**：不 new wrapper，直接 `service.lambdaQuery()`：
+
+```java
+List<User> users = userService.lambdaQuery()
+    .eq(User::getAge, 25)
+    .like(User::getName, "张")
+    .list();
+```
+
+---
+
 以 `loadImages(note)` 为例：
 
 ```java
@@ -61,6 +109,75 @@ new LambdaQueryWrapper<NoteMedia>().eq(NoteMedia::getNoteId, note.getId())
 .map(NoteMedia::getUrl)          // 每个 NoteMedia 调 getUrl()，拿返回值
 .toList();                       // 收集成 List<String>
 ```
+
+### mock：每一步的数据长什么样
+
+假设 `note.getId() = 1001`，`tb_note_media` 里有 3 行，`selectList` 查出来是：
+
+| id | note_id | url | sort | create_time |
+| --- | --- | --- | --- | --- |
+| 1 | 1001 | `https://cdn.example.com/a.jpg` | 0 | 2026-11-27 10:00:01 |
+| 2 | 1001 | `https://cdn.example.com/b.jpg` | 1 | 2026-11-27 10:00:02 |
+| 3 | 1001 | `https://cdn.example.com/c.jpg` | 2 | 2026-11-27 10:00:03 |
+
+**第 1 步：`selectList` 返回 `List<NoteMedia>`（3 个对象，一行一个）**
+
+```java
+List<NoteMedia> mediaList = [
+    NoteMedia { id=1, noteId=1001, url="https://cdn.example.com/a.jpg", sort=0, createTime=2026-11-27 10:00:01 },
+    NoteMedia { id=2, noteId=1001, url="https://cdn.example.com/b.jpg", sort=1, createTime=2026-11-27 10:00:02 },
+    NoteMedia { id=3, noteId=1001, url="https://cdn.example.com/c.jpg", sort=2, createTime=2026-11-27 10:00:03 }
+]
+```
+
+**第 2 步：`.stream()`（只是换个容器，数据不变）**
+
+```java
+Stream<NoteMedia> = 元素依次流过：NoteMedia(1) → NoteMedia(2) → NoteMedia(3)
+```
+
+`stream()` 不做任何转换，只是把 `List` 变成可以链式操作的「流」。
+
+**第 3 步：`.map(NoteMedia::getUrl)`（每个对象 → 它的 url）**
+
+| 流进来的元素 | 调用 | 流出去的元素 |
+| --- | --- | --- |
+| `NoteMedia{id=1, url="...a.jpg", sort=0}` | `getUrl()` | `"https://cdn.example.com/a.jpg"` |
+| `NoteMedia{id=2, url="...b.jpg", sort=1}` | `getUrl()` | `"https://cdn.example.com/b.jpg"` |
+| `NoteMedia{id=3, url="...c.jpg", sort=2}` | `getUrl()` | `"https://cdn.example.com/c.jpg"` |
+
+```java
+Stream<String> = "https://cdn.example.com/a.jpg" → "https://cdn.example.com/b.jpg" → "https://cdn.example.com/c.jpg"
+```
+
+**第 4 步：`.toList()`（收集成 `List<String>`）**
+
+```java
+List<String> images = [
+    "https://cdn.example.com/a.jpg",
+    "https://cdn.example.com/b.jpg",
+    "https://cdn.example.com/c.jpg"
+]
+```
+
+**整条流水线**
+
+```
+List<NoteMedia>                    Stream<NoteMedia>        Stream<String>                    List<String>
+┌────────────────────────┐         ┌───────────┐            ┌──────────────┐          ┌──────────────┐
+│ NoteMedia{id=1, a.jpg} │         │   id=1    │  getUrl()  │   "...a.jpg" │          │   "...a.jpg" │
+│ NoteMedia{id=2, b.jpg} │  ────►  │   id=2    │  ────────► │   "...b.jpg" │  ──────► │   "...b.jpg" │
+│ NoteMedia{id=3, c.jpg} │         │   id=3    │            │   "...c.jpg" │          │   "...c.jpg" │
+└────────────────────────┘         └───────────┘            └──────────────┘          └──────────────┘
+       selectList                     stream()                 map()                      toList()
+```
+
+**关键点**
+
+- `map` 是**一对一**：3 个 `NoteMedia` 变成 3 个 `String`，数量不变。
+- 除了 `url`，`id`、`sort`、`createTime` 全被丢掉——因为 `map` 的返回值只有 `url`。
+- 顺序就是 SQL 里 `ORDER BY sort ASC` 决定的：`a → b → c`。
+- 如果笔记没有图片，`mediaList` 是空列表，最终 `images = []`，不会报错。
 
 ## 关键区别：同样的 `::`，一个执行、一个不执行
 
