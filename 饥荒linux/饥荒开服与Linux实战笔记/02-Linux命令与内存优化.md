@@ -3,21 +3,21 @@
 ![内存优化图](assets/02-memory.svg)
 
 ## 1. 只读检查（Shell，root 或具备权限的普通用户）
-| 指令 | 参数与运行机制 | 观察结果 |
-|---|---|---|
-| `free -h` | 读取内存统计；`-h` 自动使用易读单位 | 关注 available，不只看 free |
-| `ps aux --sort=-%mem` | 列出进程，按内存百分比降序 | RSS 是常驻内存，含共享部分 |
-| `head -15` | 读取输入前 15 行，可接在管道后 | 只显示前 15 行 |
-| `lscpu` | 读取 CPU 拓扑与架构 | 2 vCPU、x86_64、KVM |
-| `df -h` | 查询文件系统可用空间 | 根分区 40G，初始剩余约 27G |
-| `cat /etc/os-release` | 输出系统版本文件 | Ubuntu 22.04.5 |
-| `cat /proc/cmdline` | 读取内核实际启动参数（虚拟文件） | 优化后 crashkernel=0 |
-| `head -15 /proc/meminfo` | 读取内核实时内存统计 | MemTotal、MemAvailable |
-| `dmesg` | 读取内核日志，可能需 root | 找到预留 512MB 的日志 |
-| `grep -iE 'Memory:|crashkernel|reserved'` | `-i` 忽略大小写，`-E` 扩展正则，竖线表示或 | 过滤相关日志 |
-| `grep -Rn 'crashkernel' /etc/default/grub /etc/default/grub.d/` | 递归搜索并显示行号 | 定位 kdump-tools.cfg |
-| `docker ps -a` | 列出所有容器（含已停止）；需要 Docker 运行及访问权限 | 当时两个容器均停止 |
-| `systemctl status kdump-tools --no-pager` | 查询服务状态，禁用分页 | 当时已加载 kdump 内核 |
+| 指令                                                              | 参数与运行机制                        | 观察结果                  |                            |        |
+| --------------------------------------------------------------- | ------------------------------ | --------------------- | -------------------------- | ------ |
+| `free -h`                                                       | 读取内存统计；`-h` 自动使用易读单位           | 关注 available，不只看 free |                            |        |
+| `ps aux --sort=-%mem`                                           | 列出进程，按内存百分比降序                  | RSS 是常驻内存，含共享部分       |                            |        |
+| `head -15`                                                      | 读取输入前 15 行，可接在管道后              | 只显示前 15 行             |                            |        |
+| `lscpu`                                                         | 读取 CPU 拓扑与架构                   | 2 vCPU、x86_64、KVM     |                            |        |
+| `df -h`                                                         | 查询文件系统可用空间                     | 根分区 40G，初始剩余约 27G     |                            |        |
+| `cat /etc/os-release`                                           | 输出系统版本文件                       | Ubuntu 22.04.5        |                            |        |
+| `cat /proc/cmdline`                                             | 读取内核实际启动参数（虚拟文件）               | 优化后 crashkernel=0     |                            |        |
+| `head -15 /proc/meminfo`                                        | 读取内核实时内存统计                     | MemTotal、MemAvailable |                            |        |
+| `dmesg`                                                         | 读取内核日志，可能需 root                | 找到预留 512MB 的日志        |                            |        |
+| `grep -iE 'Memory:                                              | crashkernel                    | reserved'`            | `-i` 忽略大小写，`-E` 扩展正则，竖线表示或 | 过滤相关日志 |
+| `grep -Rn 'crashkernel' /etc/default/grub /etc/default/grub.d/` | 递归搜索并显示行号                      | 定位 kdump-tools.cfg    |                            |        |
+| `docker ps -a`                                                  | 列出所有容器（含已停止）；需要 Docker 运行及访问权限 | 当时两个容器均停止             |                            |        |
+| `systemctl status kdump-tools --no-pager`                       | 查询服务状态，禁用分页                    | 当时已加载 kdump 内核        |                            |        |
 
 `|` 将左侧程序的标准输出传给右侧程序的标准输入，例如 `ps aux --sort=-%mem | head -15`。它不是把命令依次简单拼接。
 

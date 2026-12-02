@@ -127,6 +127,18 @@ public interface NoteMediaMapper extends BaseMapper<NoteMedia> {
 
 所以 **Mapper 和 Entity 强绑定**，但**和 VO 无关**。Mapper 的入参 / 出参都是 Entity，它根本不知道 VO 的存在。
 
+### ⭐ 精髓：Mapper 的入参与出参
+
+> `Mapper` 中 `param` 是查询参数，`Row` 是查询结果的实体约束（类似 TS 的类型），查询结果是 `List<Row>`。
+
+| 角色 | 类比 | 作用 |
+| --- | --- | --- |
+| `param` | 函数入参 | 装查询条件（keyword、me、cursor…） |
+| `Row` | 返回类型 | 约束每一行有哪些列，即 `resultType` 指向的类 |
+| `List<Row>` | 数组类型 | Mapper 方法的返回值 |
+
+`BaseMapper<T>` 的出入参是 Entity；**自定义多表查询**不再是单表实体，而是 `param` 进、`List<Row>` 出，`resultType` 就是这里对「行」的类型约束。
+
 ### 为什么接口是空的
 
 单表增删改查全在父接口 `BaseMapper<T>` 里，继承就有：

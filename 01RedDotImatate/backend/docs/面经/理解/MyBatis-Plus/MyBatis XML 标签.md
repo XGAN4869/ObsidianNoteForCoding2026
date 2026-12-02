@@ -94,6 +94,32 @@ Mapper 是给 Service 用的。分层（前端类比）：
 - `<id>` 专指主键，其余用 `<result>`。
 - 本项目列名本就一致 + 自动转驼峰，所以全用 `resultType`，几乎不写 `resultMap`。
 
+## `WHERE` 与 `HAVING`：SELECT 别名不能用在同层 `WHERE`
+
+热度查询里 `hotScore` 是 SELECT 中算出来的别名：
+
+```xml
+SELECT ..., <include refid="noteHotScore"/> AS hotScore
+FROM tb_note n JOIN tb_user u ON u.id = n.author_id
+WHERE ...
+<if test="p.cursorHot != null">
+    HAVING (
+        hotScore &lt; #{p.cursorHot}
+        OR (hotScore = #{p.cursorHot} AND n.id &lt; #{p.cursorId})
+    )
+</if>
+```
+
+因为 `hotScore` 是 SELECT 中计算出的别名，不能直接在同层 `WHERE` 中使用：
+
+| 子句 | 执行时机 | 能否引用 `hotScore` |
+| --- | --- | --- |
+| `WHERE` | SELECT 之前 | ❌ 别名还不存在 |
+| `HAVING` | SELECT 之后 | ✅ 可以 |
+| `ORDER BY` | SELECT 之后 | ✅ 可以 |
+
+所以游标条件用 `HAVING`，不能用 `WHERE`。`HAVING` 通常配 `GROUP BY`，但 MySQL 允许单独使用。
+
 ## `#{}` 参数占位符
 
 预编译占位符，替换成 `?` 再传值，防 SQL 注入。

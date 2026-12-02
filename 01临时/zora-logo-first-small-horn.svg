@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="title desc">
+  <title id="title">Zora dinosaur logo</title>
+  <desc id="desc">Vector redraw of the first geometric version, preserving the wider body and narrow Z, with a smaller horn and a uniform stroke.</desc>
+  <rect width="1254" height="1254" fill="#ffffff"/>
+  <g fill="none" stroke="#000000" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
+    <path id="body-and-z" d="M 292 623 H 450 Q 459 623 454 632 L 278 936 Q 272 946 283 946 H 527 Q 535 946 535 938 V 424 Q 535 416 543 416 H 681 C 790 416 870 473 870 563 C 870 628 838 677 774 704 Q 765 708 769 719 L 849 936 Q 853 946 842 946 H 603"/>
+    <rect id="inner-o" x="624" y="486" width="105" height="171" rx="50"/>
+    <path id="horn-a" d="M 800 354 L 961 286 L 883 438 Z"/>
+  </g>
+</svg>
