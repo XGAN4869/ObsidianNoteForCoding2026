@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>从一次搜索看 Java 后端架构 · 项目知识图谱</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">IMITATE REDDOT · 架构学习地图 · 2026-12-03</p>
+      <h1>从一次操作，看懂 Java 后端</h1>
+      <p class="lead">沿着触发、传参、查询、状态变化与恢复，读懂这个项目的搜索、事务、Redis 和异步消息。</p>
+      <div class="hero-stats"><span><b>6</b> 条项目链路</span><span><b>3</b> 个可调输入演示</span><span><b>5</b> 阶段学习路线</span><span class="offline">离线可用 · 无需 API Key</span></div>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="tabs" aria-label="页面章节">
+      <a href="#global">01 全局关系</a><a href="#chains">02 链路拆解</a><a href="#demos">03 逐步演示</a><a href="#route">04 学习路线</a><a href="#evidence">05 证据与边界</a>
+    </nav>
+    <section id="global" class="section">
+      <div class="section-head"><div><p class="kicker">01 / SYSTEM MAP</p><h2>全局关系图</h2><p>先选链路，再点节点。箭头文字说明传递的东西；淡色节点是当前链路的共同依赖。</p></div><div class="legend"><span class="legend-main">主链路</span><span class="legend-branch">分支链路</span><span class="legend-shared">共同依赖</span></div></div>
+      <div class="flow-picker" id="flowPicker" role="group" aria-label="选择链路"></div>
+      <div class="map-layout"><div class="map-scroll"><svg id="map" viewBox="0 0 1440 590" role="img" aria-label="项目模块与数据流可点击关系图"></svg></div><aside class="node-detail" id="nodeDetail" aria-live="polite"></aside></div>
+    </section>
+    <section id="chains" class="section">
+      <div class="section-head"><div><p class="kicker">02 / TRACE THE OPERATION</p><h2>逐条拆解</h2><p>每条链路按一个具体操作展开。切换链路后，点击步骤可查看输入、输出与代码位置。</p></div><div class="status-key"><span class="badge built">已实现</span><span class="badge discussed">仅讨论</span><span class="badge verify">待验证</span></div></div>
+      <div class="chain-layout"><div class="chain-list" id="chainList"></div><div class="chain-content" id="chainContent"></div></div>
+    </section>
+    <section id="demos" class="section">
+      <div class="section-head"><div><p class="kicker">03 / STEP BY STEP</p><h2>逐步演示</h2><p>以下全是浏览器内的模拟数据，不发送真实请求。修改输入后点“重新开始”，再逐步观察状态。</p></div><span class="simulation">SIMULATION · 模拟数据</span></div>
+      <div class="demo-layout"><div class="demo-controls"><label for="demoSelect">选择场景</label><select id="demoSelect"><option value="search">正常：搜索并翻到下一页</option><option value="cursor">异常：游标不合法与重新搜索</option><option value="like">异常：点赞请求失败与回滚</option></select><div id="demoFields"></div><div class="demo-actions"><button id="demoReset" class="button secondary">重新开始</button><button id="demoNext" class="button primary">下一步 →</button></div><div id="demoProgress" class="demo-progress"></div></div><div class="demo-stage"><div class="stage-top"><span id="demoStepCount"></span><span id="demoStepModule"></span></div><h3 id="demoStepTitle"></h3><p id="demoStepWhy" class="stage-why"></p><div class="io-grid"><div><strong>本步输入</strong><pre id="demoInput"></pre></div><div><strong>本步输出</strong><pre id="demoOutput"></pre></div></div><div class="state-grid"><div><strong>之前的状态</strong><pre id="demoBefore"></pre></div><div><strong>之后的状态</strong><pre id="demoAfter"></pre></div></div><p class="stage-source" id="demoSource"></p></div></div>
+    </section>
+    <section id="route" class="section"><div class="section-head"><div><p class="kicker">04 / LEARN BY BUILDING</p><h2>从项目倒推 Java 知识</h2><p>先抓架构边界，再用小功能验收；遇到并发和部署问题时再深入。</p></div></div><div id="curriculum" class="curriculum"></div><div id="roadmap" class="roadmap"></div></section>
+    <section id="evidence" class="section"><div class="section-head"><div><p class="kicker">05 / WHAT WE KNOW</p><h2>证据、结论与限制</h2><p>对话中的旧方案与当前代码可能不一致，这里以当前文件为准。</p></div></div><div id="evidenceCards" class="evidence-grid"></div><div class="sources"><h3>官方资料与进一步阅读</h3><div id="sources"></div></div></section>
+  </main>
+  <footer>本页是学习地图。源代码位置按 2026-12-03 工作区快照记录；运行时数据库和多实例行为需另行验证。</footer>
+</body>
+</html>
